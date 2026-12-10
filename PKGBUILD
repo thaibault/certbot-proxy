@@ -26,7 +26,7 @@ backup=(
 # NOTE: Only the service files are needed, the image is pulled from the
 # registry.
 source=("https://github.com/thaibault/certbot-proxy/archive/refs/tags/v${pkgver}.tar.gz")
-sha256sums=('3b21d4a5fbefb9fb31f18e5c8e6615f7b86e62ba2b22bf4e3eb33dedc8e1b258')
+sha256sums=('10c9e43273f33edd3563dd25ac307b42af64a8d52ed039d288816656ee0ec23e')
 copy_to_aur=true
 
 package() {
