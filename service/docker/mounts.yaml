@@ -2,5 +2,5 @@ services:
   certbot-proxy:
     volumes:
       - ../../certificates:/application/certificates
-      - ../../etc/containerBase:/etc/containerBase
+      - ../../etc/containerbase:/etc/containerbase
       - ../../etc/nginx:/etc/nginx/conf.d

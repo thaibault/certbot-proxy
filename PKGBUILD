@@ -46,7 +46,7 @@ package() {
     done
     install -d \
         "${target_path}certificates/acme-challenge" \
-        "${target_path}etc/containerBase"
+        "${target_path}etc/containerbase"
     for file_path in service/systemd/*; do
         install \
             -D \

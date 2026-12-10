@@ -103,7 +103,8 @@ EOF
 
 cat >"${fake_path}/certbot" <<'EOF'
 #!/usr/bin/env bash
-RECORD_CALL_NAME="$(basename "$0")" "$(dirname "$0")/record-call" "$@"
+RECORD_CALL_NAME="$(basename "$0")" "$(dirname "$0")/record-call" "$@" || \
+    exit $?
 # Simulate a renewal configuration as created by a standalone retrieval.
 if [ "$1" = certonly ]; then
     while (( $# > 0 )); do
@@ -289,6 +290,20 @@ grep --quiet --fixed-strings -- \
     "[--verbose] [--webroot] [-w] [${certificate_path}letsEncrypt] [--deploy-hook] [reload-nginx] [--work-dir]" \
     "$CALL_LOG_FILE_PATH" || \
     fail Webroot mode was not passed as separate arguments.
+
+# Keeps existing certificates if retrieving a new one fails.
+live_path="${certificate_path}letsEncrypt/configuration/live/${name}/"
+mkdir --parents "$live_path"
+echo existing >"${live_path}fullchain.pem"
+reset_calls
+FAIL_certbot=true "${scripts_path}retrieve-certificate.sh" \
+    "$name" "$certificate_path" a.test mail@a.test &>/dev/null && \
+    fail Retrieving with a failing certbot should fail.
+[ "$(cat "${live_path}fullchain.pem" 2>/dev/null)" = existing ] || \
+    fail Existing certificate was removed.
+[ "$(readlink "${certificate_path}letsEncrypt/.well-known/acme-challenge")" = \
+  "${APPLICATION_PATH}certificates/acme-challenge" ] || \
+    fail Acme challenge location was not linked.
 # endregion
 # region update-certificate
 name="${name_prefix}update"
@@ -379,6 +394,37 @@ CERTBOT_PROXY_CERTIFICATES_START_UPDATE_DELAY=1s \
 assert_called 'sleep [1s]'
 [ "$(count_calls reload-nginx)" = 2 ] || \
     fail "Expected two nginx reloads in 15 days, got $(count_calls reload-nginx)."
+
+# Failing certificates do not stop the service loop and are retried daily.
+rm --force --recursive "${APPLICATION_PATH}certificates/beta"
+: >"$CERTIFICATION_SERVICE_LOG"
+reset_calls
+FAIL_chown=true \
+FAIL_reload_nginx=true \
+FAIL_retrieve_certificate=true \
+FAIL_update_certificate=true \
+FAKE_SLEEP_LIMIT=7 \
+CERTBOT_PROXY_CERTIFICATES_START_UPDATE_DELAY=1s \
+    run_sourced "${scripts_path}certificate-service.sh" \
+        <<<"$initialize_certificates_configuration" 2>/dev/null && \
+    fail Service loop should only be stopped by the fake sleep.
+[ "$(count_calls update-certificate)" = 7 ] || \
+    fail "Expected seven updates, got $(count_calls update-certificate)."
+[ "$(count_calls retrieve-certificate)" = 7 ] || \
+    fail "Expected seven retrievals, got $(count_calls retrieve-certificate)."
+[ "$(count_calls reload-nginx)" = 1 ] || \
+    fail "Expected one nginx reload, got $(count_calls reload-nginx)."
+[ -f "${APPLICATION_PATH}certificates/beta/domains.txt" ] && \
+    fail Domains were stored although retrieving failed.
+for message in \
+    'Updating certificate "alpha" failed.' \
+    'Retrieving certificate "beta" failed.' \
+    'Changing ownership for certificate "alpha" failed.' \
+    'Reloading nginx failed.'
+do
+    grep --quiet --fixed-strings "$message" "$CERTIFICATION_SERVICE_LOG" || \
+        fail "Missing log message: ${message}"
+done
 # endregion
 # region initialize
 reset_calls

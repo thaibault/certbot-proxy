@@ -145,8 +145,8 @@ The container expects three mounts (see "service/docker/mounts.yaml"):
 
 - "certificates/" → "/application/certificates": Retrieved certificates,
   certbot state, ACME challenges and log.<!--deDE:"certificates/" → "/application/certificates": Abgerufene Zertifikate, certbot-Zustand, ACME-Challenges und Protokoll.--><!--frFR:"certificates/" → "/application/certificates": Certificats obtenus, état de certbot, challenges ACME et journal.-->
-- "etc/containerBase/" → "/etc/containerBase": "environment.sh" holding the
-  configuration described below.<!--deDE:"etc/containerBase/" → "/etc/containerBase": "environment.sh" mit der unten beschriebenen Konfiguration.--><!--frFR:"etc/containerBase/" → "/etc/containerBase": "environment.sh" contenant la configuration décrite ci-dessous.-->
+- "etc/containerbase/" → "/etc/containerbase": "environment.sh" holding the
+  configuration described below.<!--deDE:"etc/containerbase/" → "/etc/containerbase": "environment.sh" mit der unten beschriebenen Konfiguration.--><!--frFR:"etc/containerbase/" → "/etc/containerbase": "environment.sh" contenant la configuration décrite ci-dessous.-->
 - "etc/nginx/" → "/etc/nginx/conf.d": Your nginx server configurations and
   helper includes.<!--deDE:"etc/nginx/" → "/etc/nginx/conf.d": Ihre nginx-Serverkonfigurationen und Hilfs-Includes.--><!--frFR:"etc/nginx/" → "/etc/nginx/conf.d": Vos configurations de serveur nginx et fichiers d'aide à inclure.-->
 
@@ -389,15 +389,15 @@ Certificates
 <!--|frFR:Configuration-->
 ### Configuration
 
-Certificates are configured in "etc/containerBase/environment.sh", which is
+Certificates are configured in "etc/containerbase/environment.sh", which is
 sourced on container start. The lists are Bash arrays matched by their index:
 <!--deDE:
-    Zertifikate werden in "etc/containerBase/environment.sh" konfiguriert,
+    Zertifikate werden in "etc/containerbase/environment.sh" konfiguriert,
     das beim Containerstart eingelesen wird. Die Listen sind Bash-Arrays und
     werden über ihren Index einander zugeordnet:
 -->
 <!--frFR:
-    Les certificats sont configurés dans "etc/containerBase/environment.sh",
+    Les certificats sont configurés dans "etc/containerbase/environment.sh",
     lu au démarrage du conteneur. Les listes sont des tableaux Bash associés
     par leur indice:
 -->

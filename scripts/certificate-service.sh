@@ -72,15 +72,25 @@ while true; do
             [ -f "$domain_path" ] && [ "${domains}" = "$(cat "$domain_path")" ]
         then
             # NOTE: Server configuration file updates have to be run as root to
-            # be able to temporary manipulate nginx configuration files:
-            eval \
+            # be able to temporary manipulate nginx configuration files.
+            # NOTE: A failing certificate must not stop checking the others
+            # (and this one again on the next day).
+            if ! eval \
                 "update-certificate ${command_line_arguments} &>>'${CERTIFICATION_SERVICE_LOG}'"
+            then
+                bl.logging.error \
+                    "Updating certificate \"${name}\" failed." \
+                    &>>"$CERTIFICATION_SERVICE_LOG"
+            fi
 
             chown \
                 --recursive \
                 "${MAIN_USER_NAME}:${MAIN_USER_GROUP_NAME}" \
                 "${APPLICATION_PATH}certificates" \
-                "/tmp/${name}/letsEncryptLog"
+                "/tmp/${name}/letsEncryptLog" || \
+                    bl.logging.warn \
+                        "Changing ownership for certificate \"${name}\" failed." \
+                        &>>"$CERTIFICATION_SERVICE_LOG"
 
             # If we do not use the nginx plugin installer (e.g. using the cli
             # option "--installer null") we can run the renewal as application
@@ -95,17 +105,27 @@ while true; do
 
             # NOTE: Certbot retrieving have to be run as root to be able to
             # open tcp ports.
-            eval \
+            # NOTE: Domains are only stored after a successful retrieval so
+            # that a failing one is retried on the next check.
+            if eval \
                 "retrieve-certificate ${command_line_arguments} &>>'${CERTIFICATION_SERVICE_LOG}'"
+            then
+                echo "${domains}" >"$domain_path"
+            else
+                bl.logging.error \
+                    "Retrieving certificate \"${name}\" failed." \
+                    &>>"$CERTIFICATION_SERVICE_LOG"
+            fi
             chown \
                 --recursive \
                 "${MAIN_USER_NAME}:${MAIN_USER_GROUP_NAME}" \
                 "${APPLICATION_PATH}certificates" \
-                "/tmp/${name}/letsEncryptLog"
+                "/tmp/${name}/letsEncryptLog" || \
+                    bl.logging.warn \
+                        "Changing ownership for certificate \"${name}\" failed." \
+                        &>>"$CERTIFICATION_SERVICE_LOG"
             #run-command
             #    "APPLICATION_PATH='${APPLICATION_PATH}' retrieve-certificate ${command_line_arguments} &>>'${CERTIFICATION_SERVICE_LOG}'"
-
-            echo "${domains}" >"$domain_path"
         fi
 
         if [ "${CERTBOT_PROXY_CERTIFICATE_CLOUDFLARE_ZONE_IDS[index]}" != '' ]; then
@@ -135,7 +155,9 @@ while true; do
             "Reload nginx on ${number_of_intervals}th interval." \
             &>>"$CERTIFICATION_SERVICE_LOG"
 
-        reload-nginx
+        reload-nginx || \
+            bl.logging.warn \
+                'Reloading nginx failed.' &>>"$CERTIFICATION_SERVICE_LOG"
 
         number_of_intervals=0
     fi

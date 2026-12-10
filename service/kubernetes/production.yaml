@@ -20,16 +20,16 @@ spec:
                 protocol: TCP
           workingDir: /application
           volumeMounts:
-              - name: containerBaseConfiguration
-                mountPath: /etc/containerBase
+              - name: containerbaseConfiguration
+                mountPath: /etc/containerbase
               - name: nginxConfiguration
                 mountPath: /etc/nginx/conf.d
               - name: certificates
                 mountPath: /application/certificates
     volumes:
-        - name: containerBaseConfiguration
+        - name: containerbaseConfiguration
           hostPath:
-              path: ./etc/containerBase
+              path: ./etc/containerbase
               type: Directory
         - name: nginxConfiguration
           hostPath:

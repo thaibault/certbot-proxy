@@ -19,9 +19,12 @@ rm --force --recursive "/tmp/${1}/letsEncryptLog" &>/dev/null || true
 mkdir --parents "/tmp/${1}/letsEncryptLog"
 
 # Refresh presence of needed acme challenge locations.
+# NOTE: Existing certificates (in "letsEncrypt/configuration") have to be kept
+# to stay in use if retrieving a new one fails, so only the link is replaced.
 mkdir --parents "${APPLICATION_PATH}certificates/acme-challenge"
-rm --force --recursive "${2}letsEncrypt" &>/dev/null || true
 mkdir --parents "${2}letsEncrypt/.well-known"
+# Avoid nested linking by first removing old one.
+rm "${2}letsEncrypt/.well-known/acme-challenge" &>/dev/null || true
 ln \
     --force \
     --symbolic \
